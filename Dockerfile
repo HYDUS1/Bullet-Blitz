@@ -2,8 +2,11 @@ FROM php:8.2-apache
 
 # unzip tool + Apache settings (the game protects its data folder with .htaccess)
 RUN apt-get update && apt-get install -y --no-install-recommends unzip && rm -rf /var/lib/apt/lists/* \
- && a2enmod headers rewrite \
+ && a2enmod headers rewrite deflate expires \
  && sed -i 's/AllowOverride None/AllowOverride All/g' /etc/apache2/apache2.conf
+
+# faster loading: compress text files and let browsers cache art for a week
+RUN printf '<IfModule mod_deflate.c>\nAddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json\n</IfModule>\n<IfModule mod_expires.c>\nExpiresActive On\nExpiresByType image/webp "access plus 7 days"\nExpiresByType text/javascript "access plus 7 days"\nExpiresByType application/javascript "access plus 7 days"\n</IfModule>\n' > /etc/apache2/conf-available/perf.conf && a2enconf perf
 
 WORKDIR /var/www/html
 COPY index.php ./index.php
